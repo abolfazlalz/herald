@@ -180,6 +180,25 @@ go h.Start(ctx)
 h.Broadcast(ctx, []byte("Hello world!"))
 ```
 
+# Concurrency regression checks
+
+```bash
+go test -race -count=10 ./...
+go vet ./...
+go build ./...
+```
+
+These tests run without RabbitMQ or another Herald process. They cover
+concurrent acknowledgements, duplicate and late acknowledgements, timeout and
+cancellation, and concurrent peer heartbeat/status reads and updates.
+
+Acknowledgement waiters receive from their registered channel directly, so
+acknowledgement removal cannot race with a pending-map lookup. Registry readers
+receive independent peer snapshots copied under the registry lock, including
+slice backing arrays. An earlier snapshot does not change when a heartbeat or
+connection status changes; retrieve a new snapshot to observe updates.
+Heartbeat timing, notification channels and transport contracts are unchanged.
+
 # License
 
 MIT License

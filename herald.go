@@ -406,7 +406,7 @@ func (h *Herald) sendAndWait(ctx context.Context, msg *message.Envelope, timeout
 	go h.send(ctx, msg)
 
 	select {
-	case <-h.pending[msg.CorrelationID].ch:
+	case <-ack:
 		h.logger.Debug(ctx, "correlationID has completed", "correlation_id", msg.CorrelationID)
 		return nil
 	case <-time.After(timeout):

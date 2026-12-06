@@ -51,12 +51,15 @@ func TestPeerRegistryUpdateLastOnline(t *testing.T) {
 	if !ok {
 		t.Fatal("PeerByID did not find added peer")
 	}
-	peer.LastOnline = time.Now().Add(-time.Hour)
 	oldLastOnline := peer.LastOnline
 
 	registry.UpdateLastOnline("peer-1")
-	if !peer.LastOnline.After(oldLastOnline) {
-		t.Fatalf("LastOnline = %v, want after %v", peer.LastOnline, oldLastOnline)
+	updated, ok := registry.PeerByID("peer-1")
+	if !ok || !updated.LastOnline.After(oldLastOnline) {
+		t.Fatalf("LastOnline = %v, want after %v", updated, oldLastOnline)
+	}
+	if !peer.LastOnline.Equal(oldLastOnline) {
+		t.Fatal("heartbeat update changed an earlier snapshot")
 	}
 }
 

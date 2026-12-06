@@ -1,7 +1,7 @@
 package registry
 
 import (
-	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -59,7 +59,10 @@ func (r *PeerRegistry) PeerByID(id string) (*Peer, bool) {
 	defer r.mu.RUnlock()
 
 	peer, exists := r.peers[id]
-	return peer, exists
+	if !exists {
+		return nil, false
+	}
+	return peer.snapshot(), true
 }
 
 func (r *PeerRegistry) Peers() map[string]*Peer {
@@ -67,8 +70,17 @@ func (r *PeerRegistry) Peers() map[string]*Peer {
 	defer r.mu.RUnlock()
 
 	cp := make(map[string]*Peer, len(r.peers))
-	maps.Copy(cp, r.peers)
+	for id, peer := range r.peers {
+		cp[id] = peer.snapshot()
+	}
 	return cp
+}
+
+func (p *Peer) snapshot() *Peer {
+	peer := *p
+	peer.PublicKey = slices.Clone(p.PublicKey)
+	peer.WaitList = slices.Clone(p.WaitList)
+	return &peer
 }
 
 func (r *PeerRegistry) UpdateLastOnline(ID string) {
